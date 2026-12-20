@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: caddy:2.11.9-builder-alpine@sha256:86e132d1d6db8850352b2dbc15f82a4cb25363ac305ee41e11405873e5931f37
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: go vet ./...
+      - run: go test ./...
+      - run: xcaddy build --with "$(go list -m)=$PWD"
+      - name: Check the handler and matcher
+        run: |
+          ./caddy list-modules --skip-standard | grep -Fx http.handlers.tailscale_identity
+          ./caddy list-modules --skip-standard | grep -Fx http.matchers.tailscale
